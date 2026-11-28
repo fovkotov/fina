@@ -233,7 +233,7 @@ export function TxComposer({
 
   return (
     <form
-      className="grid w-full max-w-[var(--composer-field)] gap-[9px]"
+      className="grid w-full max-w-[var(--composer-field)] gap-3 md:gap-[9px]"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -241,7 +241,7 @@ export function TxComposer({
         focusAmount();
       }}
     >
-      <div className="flex flex-wrap items-center gap-[6px]">
+      <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start md:gap-[6px]">
         {SPECIAL_TYPES.filter((t) => account !== "yandex" || t !== "cashback").map((t) => (
           <button
             key={t}
@@ -384,12 +384,12 @@ export function TxComposer({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-[6px]">
+      <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start md:gap-[6px]">
         {QUICK_AMOUNTS.map((value) => (
           <button
             key={value}
             type="button"
-            className="pressable bg-muted text-muted-foreground flex min-h-[44px] w-[90px] items-center justify-center rounded-[30px] px-[15px] py-[8px] text-[16px] font-medium tabular-nums"
+            className="pressable bg-muted text-muted-foreground flex min-h-[44px] md:w-[90px] items-center justify-center rounded-[30px] px-[15px] py-[8px] text-[16px] font-medium tabular-nums"
             data-cuelume-press={SFX.nav}
             onClick={() => applyQuick(value)}
           >

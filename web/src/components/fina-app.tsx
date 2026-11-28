@@ -1386,7 +1386,7 @@ export function FinaApp() {
   const ledger = useMemo(() => {
     const live = gestureLive;
     return (
-      <div ref={ledgerRef} className="ledger mt-8 lg:mt-0" data-appear={mounted ? "true" : "false"}>
+      <div ref={ledgerRef} className="ledger pt-3 md:mt-8 md:pt-0 lg:mt-0" data-appear={mounted ? "true" : "false"}>
         {historyFilter && (
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="text-muted-foreground text-sm">
@@ -1413,7 +1413,7 @@ export function FinaApp() {
             >
               <div
                 key={historyFilter ? `${historyFilter.type}-${historyFilter.member.id}` : "all-operations"}
-                className="sticky top-2 z-10 -mx-2"
+                className="sticky top-2 z-10 md:-mx-2"
               >
                 <div className="bg-muted flex items-baseline justify-between gap-3 rounded-lg px-2 py-1.5">
                   <h3 className="text-muted-foreground text-xs font-medium">{month.label}</h3>
@@ -1584,7 +1584,7 @@ export function FinaApp() {
                     data-row-id={tx.id}
                     data-revealed={revealedId === tx.id ? "true" : "false"}
                     data-pending={tx.pending ? "true" : "false"}
-                    className="tx-row stagger-item -mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2"
+                    className="tx-row stagger-item -mx-2 flex min-h-14 items-center md:min-h-0 justify-between gap-3 rounded-lg px-2 py-2"
                     onPointerDown={(e) => live.current.onRowPointerDown(e, tx)}
                     onContextMenu={(e) => e.preventDefault()}
                   >
@@ -1707,7 +1707,7 @@ export function FinaApp() {
 
   return (
     <div className="bg-background min-h-screen">
-      <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-4 md:p-8">
+      <div className="mx-auto flex max-w-5xl flex-col gap-12 px-6 pt-16 pb-4 md:gap-6 md:p-8">
         {error && (
           <div
             key={`banner-${shakeError}`}
@@ -1717,14 +1717,14 @@ export function FinaApp() {
           </div>
         )}
 
-        <div className="grid items-start gap-4 lg:grid-cols-[var(--composer-field)_480px] lg:gap-x-12">
-          <div className="grid gap-4 lg:sticky lg:top-8 lg:self-start">
+        <div className="grid items-start gap-12 md:gap-4 lg:grid-cols-[var(--composer-field)_480px] lg:gap-x-12">
+          <div className="grid gap-12 md:gap-4 lg:sticky lg:top-8 lg:self-start">
             <section
               data-mounted={mounted ? "true" : "false"}
-              className={`surface-enter grid gap-6 md:gap-4 ${summary ? "content-ready" : "content-busy"}`}
+              className={`surface-enter grid gap-12 md:gap-4 ${summary ? "content-ready" : "content-busy"}`}
             >
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-                <div className="@container grid min-w-0 gap-1.5 md:block">
+                <div className="@container grid min-w-0 gap-1 max-md:[&>p:last-child]:mt-0 md:block">
                   <div className="flex items-center gap-1">
                     <p className="text-muted-foreground text-sm">Всего на счёте</p>
                     <Button
@@ -1749,10 +1749,10 @@ export function FinaApp() {
                   </div>
                   {!hideBalances && <MomDelta cents={mom.totalCents} />}
                 </div>
-                <div role="group" aria-label="Счёт" className="relative flex items-center gap-0.5 self-start">
+                <div role="group" aria-label="Счёт" className="relative flex items-center gap-1 self-center md:gap-0.5 md:self-start">
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-y-0 left-0 w-[51.071px] rounded-[14.857px] border border-foreground/48 motion-safe:transition-[translate] motion-safe:duration-[180ms] motion-safe:ease-(--ease-in-out) ${account === "yandex" ? "translate-x-[calc(100%+0.125rem)]" : ""}`}
+                    className={`pointer-events-none absolute inset-y-0 left-0 w-[51.071px] rounded-[14.857px] border border-foreground/48 motion-safe:transition-[translate] motion-safe:duration-[180ms] motion-safe:ease-(--ease-in-out) ${account === "yandex" ? "translate-x-[calc(100%+0.125rem)] max-md:translate-x-[calc(100%+0.25rem)]" : ""}`}
                   />
                   {ACCOUNTS.map(({ id, label }) => (
                     <Button
@@ -1810,14 +1810,14 @@ export function FinaApp() {
                 {(summary?.members ?? []).map((m, i) => (
                   <div
                     key={m.id}
-                    className="stagger-item"
+                    className="stagger-item max-md:grid max-md:gap-1"
                     style={{ animationDelay: `${i * 40}ms` }}
                   >
                     <p className="text-muted-foreground text-xs sm:text-sm">{m.name}</p>
-                    <p className="relative top-0.5 text-[clamp(0.9375rem,4.6vw,1.5rem)] leading-tight font-semibold tracking-tight tabular-nums">
+                    <p className="relative md:top-0.5 text-[clamp(0.9375rem,4.6vw,1.5rem)] leading-tight font-semibold tracking-tight tabular-nums">
                       <RollingMoney cents={m.balanceCents ?? 0} hidden={hideBalances} />
                     </p>
-                    <dl className="mt-1 flex flex-wrap gap-x-1 gap-y-0.5 text-xs font-medium tabular-nums max-[359px]:grid">
+                    <dl className="mt-[-2px] md:mt-1 flex flex-wrap gap-x-1 gap-y-0.5 text-xs font-medium tabular-nums max-[359px]:grid">
                       {[
                         { label: "Пополнения за текущий месяц", cents: monthlyTotalsReady ? (monthlyMemberTotals.get(m.id)?.deposit ?? 0) : undefined, sign: "+" as const },
                         { label: "Списания за текущий месяц", cents: monthlyTotalsReady ? (monthlyMemberTotals.get(m.id)?.withdrawal ?? 0) : undefined, sign: "−" as const },
@@ -1847,8 +1847,8 @@ export function FinaApp() {
                   </div>
                 ))}
               </div>
-              <div className="mt-1 grid grid-cols-2 items-start gap-4 text-[clamp(0.75rem,3.4vw,0.875rem)]">
-                <div className="stagger-item">
+              <div className="md:mt-1 grid grid-cols-2 items-start gap-4 text-[clamp(0.75rem,3.4vw,0.875rem)]">
+                <div className="stagger-item max-md:grid max-md:gap-1 max-md:[&>p:last-child]:-mt-0.5">
                   <p className="text-muted-foreground">Изи мани</p>
                   <p className="font-medium tabular-nums">
                     <RollingMoney
@@ -1862,9 +1862,7 @@ export function FinaApp() {
               </div>
             </section>
 
-            {/* Карточек больше нет — блоки делит линия: по 32px воздуха с каждой
-                стороны (сверху 16 из gap колонки плюс mt-4). */}
-            <section className="border-border/70 mt-4 border-t pt-8">
+            <section className="border-border/70 pt-[22px] md:mt-4 md:border-t md:pt-8">
               <TxComposer
                 account={account}
                 type={opType}
@@ -1902,8 +1900,6 @@ export function FinaApp() {
             </section>
           </div>
 
-          {/* На мобилке список сразу под композером, без второй линейки:
-              черта остаётся только между цифрами и полем. */}
           {!hideBalances && ledger}
         </div>
 

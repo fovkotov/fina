@@ -332,7 +332,7 @@ export function DoodleJump({ onPrize }: { onPrize: () => void }) {
     <>
       <button
         type="button"
-        className="group grid min-h-10 min-w-0 cursor-pointer content-start text-left"
+        className="group grid min-h-10 min-w-0 cursor-pointer content-start text-left max-md:gap-1"
         data-cuelume-press={SFX.nav}
         onClick={() => void start()}
       >
@@ -340,7 +340,7 @@ export function DoodleJump({ onPrize }: { onPrize: () => void }) {
           Doodle Jump <ArrowRight aria-hidden="true" className="size-[1em] shrink-0" />
         </span>
         {me && other ? (
-          <span className="grid font-medium tabular-nums">
+          <span className="grid font-medium tabular-nums max-md:gap-0.5">
             <span>Я · {playerSummary(me, true)}</span>
             <span>{other.name} · {playerSummary(other)}</span>
           </span>
