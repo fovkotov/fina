@@ -683,9 +683,11 @@ export function transactionTypeLabel(type: TransactionType, account?: Account) {
 
 export type JumpStatus = {
   month: string;
+  round: number;
+  canRestart: boolean;
   remaining: number;
   players: { id: string; name: string; best: number; used: number }[];
-  prize: { winner?: string; month?: string } | null;
+  prize: { winner?: string; month?: string; id?: string } | null;
 };
 
 export function fetchJumpStatus() {
@@ -703,5 +705,13 @@ export function finishJumpRun(runId: string, tape: string) {
   return request<JumpStatus & { score: number }>("/api/jump", {
     method: "POST",
     body: JSON.stringify({ action: "finish", runId, tape }),
+  });
+}
+
+
+export function restartJumpRound(month: string, round: number) {
+  return request<JumpStatus>("/api/jump", {
+    method: "POST",
+    body: JSON.stringify({ action: "restart", month, round }),
   });
 }

@@ -14,7 +14,7 @@ import {
   type TxType,
 } from "./db.js";
 
-import { finishJump, jumpStatus, settleJump, startJump } from "./jump.js";
+import { finishJump, jumpStatus, restartJump, settleJump, startJump } from "./jump.js";
 
 const TX_TYPES: TxType[] = [
   "deposit",
@@ -363,7 +363,14 @@ async function route(req: Request, env: Env): Promise<Response> {
       return json(req, env, jumpStatus(data, auth.session, now));
     }
 
-    const body = await req.json() as { action?: string; requestId?: string; runId?: string; tape?: string };
+    const body = await req.json() as { action?: string; requestId?: string; runId?: string; tape?: string; month?: string; round?: number };
+    if (body.action === "restart" && typeof body.month === "string" && typeof body.round === "number") {
+      if (!restartJump(data, auth.session, now, body.month, body.round)) {
+        return json(req, env, { error: "Кон уже завершён или ещё может измениться результат" }, 409);
+      }
+      await saveDb(env, data);
+      return json(req, env, jumpStatus(data, auth.session, now));
+    }
     if (body.action === "start" && typeof body.requestId === "string" && /^[\w-]{16,64}$/.test(body.requestId)) {
       const started = startJump(data, auth.session, body.requestId, now);
       if (!started) return json(req, env, { error: "Попытки закончились или заход уже завершён" }, 409);

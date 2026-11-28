@@ -51,6 +51,7 @@ export type DbData = {
   sessions: Session[];
   jumpRuns?: JumpRun[];
   jumpSettled?: string[];
+  jumpRounds?: Record<string, number>;
   /** Счётчик записей. Клиент по нему отличает свежий ответ от отставшего. */
   rev?: number;
 };

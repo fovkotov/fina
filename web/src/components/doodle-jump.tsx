@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Pause, X } from "lucide-react";
+import { ArrowRight, Pause, X } from "lucide-react";
 import {
-  createJump, JUMP_HEIGHT, JUMP_HZ, JUMP_WIDTH, jumpScore, stepJump,
+  createJump, JUMP_HEIGHT, JUMP_HZ, JUMP_MONTHLY_LIMIT, JUMP_PLAYER_RADIUS, JUMP_WIDTH, jumpScore, stepJump,
   type Jump,
 } from "../../../worker/src/jump-engine";
-import { fetchJumpStatus, finishJumpRun, startJumpRun, savedMember, type JumpStatus } from "@/lib/api";
+import { fetchJumpStatus, finishJumpRun, startJumpRun, restartJumpRound, savedMember, type JumpStatus } from "@/lib/api";
 import { AVATARS } from "@/lib/assets";
 import { Button } from "@/components/ui/button";
 import { SFX } from "@/lib/sounds";
@@ -26,38 +26,43 @@ function askForTilt() {
     : Promise.resolve(true);
 }
 
-function draw(ctx: CanvasRenderingContext2D, game: Jump, avatar?: HTMLImageElement) {
+function draw(ctx: CanvasRenderingContext2D, game: Jump, scale: number, avatar?: HTMLImageElement) {
+  const platformHeight = Math.max(3.5, 6 - game.camera / 1800) * scale;
+  const avatarRadius = JUMP_PLAYER_RADIUS * scale;
   ctx.fillStyle = "#151613";
   ctx.fillRect(0, 0, JUMP_WIDTH, JUMP_HEIGHT);
   for (const p of game.platforms) {
     const y = JUMP_HEIGHT - p.y + game.camera;
     if (p.broken) continue;
-    ctx.fillStyle = p.kind === "cracked" ? "#bc8171" : "#d8e78e";
+    ctx.fillStyle = p.kind === "cracked" ? "#bc8171" : p.motion ? "#9bd4f4" : "#d8e78e";
     ctx.beginPath();
-    ctx.roundRect(p.x, y, p.width, 8, 3);
+    ctx.roundRect(p.x, y, p.width, platformHeight, 3 * scale);
     ctx.fill();
     if (p.kind === "cracked") {
       ctx.strokeStyle = "#593e39";
       ctx.beginPath();
       ctx.moveTo(p.x + p.width / 2, y);
-      ctx.lineTo(p.x + p.width / 2 - 4, y + 4);
-      ctx.lineTo(p.x + p.width / 2 + 2, y + 8);
+      ctx.lineTo(p.x + p.width / 2 - 4, y + platformHeight / 2);
+      ctx.lineTo(p.x + p.width / 2 + 2, y + platformHeight);
       ctx.stroke();
     }
     if (p.kind === "boots" || p.kind === "helicopter") {
-      ctx.font = "20px system-ui";
+      ctx.font = `${20 * scale}px system-ui`;
       ctx.textAlign = "center";
       ctx.fillText(p.kind === "boots" ? "🥾" : "🚁", p.x + p.width / 2, y - 4);
     }
   }
-  const y = JUMP_HEIGHT - game.y + game.camera;
+  // Keep the avatar's bottom at the collision point, even when it is drawn larger.
+  const y = JUMP_HEIGHT - game.y + game.camera + JUMP_PLAYER_RADIUS - avatarRadius;
   ctx.save();
   ctx.beginPath();
-  ctx.arc(game.x, y, 13, 0, Math.PI * 2);
+  ctx.arc(game.x, y, avatarRadius, 0, Math.PI * 2);
   ctx.clip();
   ctx.fillStyle = "#d8e78e";
-  ctx.fillRect(game.x - 13, y - 13, 26, 26);
-  if (avatar?.complete && avatar.naturalWidth) ctx.drawImage(avatar, game.x - 13, y - 13, 26, 26);
+  ctx.fillRect(game.x - avatarRadius, y - avatarRadius, avatarRadius * 2, avatarRadius * 2);
+  if (avatar?.complete && avatar.naturalWidth) {
+    ctx.drawImage(avatar, game.x - avatarRadius, y - avatarRadius, avatarRadius * 2, avatarRadius * 2);
+  }
   ctx.restore();
 }
 
@@ -82,7 +87,9 @@ function JumpField({
     const src = AVATARS[savedMember()?.name ?? ""];
     const avatar = src ? new Image() : undefined;
     if (avatar && src) avatar.src = src;
-    draw(ctx, run.game, avatar);
+    const mobile = window.matchMedia("(width < 40rem)");
+    const render = () => draw(ctx, run.game, mobile.matches ? 2 : 1, avatar);
+    render();
     if (paused) return;
 
     let tilt = 0;
@@ -90,7 +97,7 @@ function JumpField({
     const keys = new Set<string>();
     const orientation = (event: DeviceOrientationEvent) => {
       if (event.gamma == null) return;
-      tilt = Math.round(Math.max(-5, Math.min(5, event.gamma / 3)));
+      tilt = Math.round(Math.max(-5, Math.min(5, event.gamma / 2.7)));
       if (!tiltSeen) {
         tiltSeen = true;
         setUsingTilt(true);
@@ -124,7 +131,7 @@ function JumpField({
         run.input.push(String.fromCharCode(53 + input));
         stepJump(run.game, input);
       }
-      draw(ctx, run.game, avatar);
+      render();
       const next = jumpScore(run.game);
       if (next !== reported && (run.game.done || run.game.ticks % 4 === 0)) {
         reported = next;
@@ -145,7 +152,7 @@ function JumpField({
   }, [run, paused]);
 
   return (
-    <div className="relative mx-auto grid min-h-0 w-full max-w-[288px] flex-1 place-items-center overflow-hidden rounded-2xl bg-[#151613]">
+    <div className="relative mx-auto grid min-h-0 w-full flex-1 place-items-center overflow-hidden rounded-2xl bg-[#151613] sm:max-w-[288px]">
       <canvas
         ref={canvas}
         width={JUMP_WIDTH}
@@ -162,20 +169,20 @@ function JumpField({
         onPointerCancel={() => { touch.current = null; }}
       />
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-3 text-white">
-        <div className="rounded-lg bg-black/70 px-2.5 py-1 font-semibold tabular-nums">{number.format(score)}</div>
+        <div className="rounded-lg bg-black/70 px-3 py-1 text-2xl font-semibold tabular-nums sm:px-2.5 sm:text-base">{number.format(score)}</div>
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="pointer-events-auto size-11 bg-black/70 text-white"
+          className="pointer-events-auto size-14 bg-black/70 text-white sm:size-11"
           aria-label="Пауза"
           onClick={onPause}
         >
-          <Pause />
+          <Pause className="size-6 sm:size-4" />
         </Button>
       </div>
       {run.game.ticks < 120 && !paused && (
-        <p className="pointer-events-none absolute inset-x-2 bottom-3 text-center text-xs text-white/80">
+        <p className="pointer-events-none absolute inset-x-2 bottom-3 text-center text-base text-white/80 sm:text-xs">
           {usingTilt ? "Наклоняй телефон" : "Наклон, касания слева и справа или стрелки"}
         </p>
       )}
@@ -208,12 +215,14 @@ export function DoodleJump({ onPrize }: { onPrize: () => void }) {
     return () => { active = false; };
   }, []);
 
-  const me = status?.players.find((player) => player.id === savedMember()?.id);
+  const memberId = savedMember()?.id;
+  const me = status?.players.find((player) => player.id === memberId);
+  const other = status?.players.find((player) => player.id !== memberId);
 
   function report(data: JumpStatus) {
     setStatus(data);
-    if (data.prize?.month && sentPrize.current !== data.prize.month) {
-      sentPrize.current = data.prize.month;
+    if (data.prize?.id && sentPrize.current !== data.prize.id) {
+      sentPrize.current = data.prize.id;
       onPrize();
     }
   }
@@ -278,6 +287,29 @@ export function DoodleJump({ onPrize }: { onPrize: () => void }) {
     }
   }
 
+  async function startNextRound() {
+    if (!status?.canRestart || opening.current) return;
+    opening.current = true;
+    setPhase("saving");
+    setError("");
+    try {
+      report(await restartJumpRound(status.month, status.round));
+      requestId.current = null;
+      setRun(null);
+      setResult(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось завершить кон");
+      try {
+        report(await fetchJumpStatus());
+      } catch {
+        // Preserve the last known scoreboard until the next request.
+      }
+    } finally {
+      opening.current = false;
+      setPhase("result");
+    }
+  }
+
   function close() {
     if (phase === "opening" || phase === "saving") return;
     if (phase === "playing") {
@@ -290,21 +322,24 @@ export function DoodleJump({ onPrize }: { onPrize: () => void }) {
 
   return (
     <>
-      <Button
+      <button
         type="button"
-        variant="secondary"
-        className="h-auto min-h-[54px] w-full min-w-0 justify-start gap-1.5 rounded-xl px-2 py-2 text-left"
+        className="group grid min-h-10 min-w-0 cursor-pointer content-start text-left"
         data-cuelume-press={SFX.nav}
         onClick={() => void start()}
       >
-        <span className="grid min-w-0 gap-0.5">
-          <span className="text-[13px] font-semibold sm:text-sm">Doodle Jump</span>
-          <span className="text-muted-foreground text-[11px] font-normal">
-            {me?.used ? `${number.format(me.best)}・${me.used} из 3` : "3 попытки · 500 ₽"}
-          </span>
+        <span className="text-muted-foreground group-hover:text-foreground group-focus-visible:text-foreground group-hover:underline group-focus-visible:underline inline-flex items-center gap-1 underline-offset-2">
+          Doodle Jump <ArrowRight aria-hidden="true" className="size-[1em] shrink-0" />
         </span>
-        <ArrowUpRight aria-hidden="true" className="text-muted-foreground ml-auto hidden size-3.5 sm:block" />
-      </Button>
+        {me && other ? (
+          <span className="grid font-medium tabular-nums">
+            <span>Я · {number.format(me.best)} · {me.used} из {JUMP_MONTHLY_LIMIT}</span>
+            <span>{other.name} · {number.format(other.best)} · {other.used} из {JUMP_MONTHLY_LIMIT}</span>
+          </span>
+        ) : (
+          <span className="font-medium">{JUMP_MONTHLY_LIMIT} попыток · 500 ₽</span>
+        )}
+      </button>
       <dialog
         ref={dialog}
         aria-labelledby="jump-title"
@@ -361,7 +396,7 @@ export function DoodleJump({ onPrize }: { onPrize: () => void }) {
                 <p className="text-muted-foreground mb-2 text-sm capitalize">{monthLabel(status.month)}</p>
                 {[...status.players].sort((a, b) => b.best - a.best).map((player) => (
                   <div key={player.id} className="border-border flex items-center justify-between gap-2 border-b py-2">
-                    <span>{player.name} <span className="text-muted-foreground text-xs">· {player.used}/3</span></span>
+                    <span>{player.name} <span className="text-muted-foreground text-xs">· {player.used}/{JUMP_MONTHLY_LIMIT}</span></span>
                     <strong className="tabular-nums">{number.format(player.best)}</strong>
                   </div>
                 ))}
@@ -369,11 +404,15 @@ export function DoodleJump({ onPrize }: { onPrize: () => void }) {
               {status.prize?.winner && status.prize.month && (
                 <p className="text-muted-foreground text-sm">{monthLabel(status.prize.month)} · получатель 500 ₽ — {status.prize.winner}. Перевод на Рокете.</p>
               )}
-              <p className="text-muted-foreground text-sm">Приз месяца — 500 ₽ за лучший результат.</p>
+              <p className="text-muted-foreground text-sm">Приз за кон — 500 ₽ за лучший результат.</p>
+              {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
+              {status.canRestart && (
+                <Button type="button" onClick={() => void startNextRound()}>Перевести 500 ₽ и начать новый кон</Button>
+              )}
               {status.remaining > 0 ? (
                 <Button type="button" onClick={() => void start()}>Играть · осталось {status.remaining}</Button>
               ) : (
-                <p className="text-muted-foreground text-sm">Попытки закончились. Следующие три будут в новом месяце.</p>
+                <p className="text-muted-foreground text-sm">Попытки закончились. Следующие попытки будут в новом коне.</p>
               )}
             </div>
           )}
