@@ -190,6 +190,14 @@ function JumpField({
   );
 }
 
+function playerSummary(player: JumpStatus["players"][number], isMe = false) {
+  if (player.used === 0) {
+    if (isMe) return "Пока без попыток";
+    return player.name === "Аня" ? "Пока не играла" : "Пока не играл";
+  }
+  return `${number.format(player.best)} · ${player.used} из ${JUMP_MONTHLY_LIMIT}`;
+}
+
 function monthLabel(month: string) {
   return new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" })
     .format(new Date(`${month}-01T00:00:00Z`));
@@ -333,8 +341,8 @@ export function DoodleJump({ onPrize }: { onPrize: () => void }) {
         </span>
         {me && other ? (
           <span className="grid font-medium tabular-nums">
-            <span>Я · {number.format(me.best)} · {me.used} из {JUMP_MONTHLY_LIMIT}</span>
-            <span>{other.name} · {number.format(other.best)} · {other.used} из {JUMP_MONTHLY_LIMIT}</span>
+            <span>Я · {playerSummary(me, true)}</span>
+            <span>{other.name} · {playerSummary(other)}</span>
           </span>
         ) : (
           <span className="font-medium">{JUMP_MONTHLY_LIMIT} попыток · 500 ₽</span>
@@ -396,8 +404,12 @@ export function DoodleJump({ onPrize }: { onPrize: () => void }) {
                 <p className="text-muted-foreground mb-2 text-sm capitalize">{monthLabel(status.month)}</p>
                 {[...status.players].sort((a, b) => b.best - a.best).map((player) => (
                   <div key={player.id} className="border-border flex items-center justify-between gap-2 border-b py-2">
-                    <span>{player.name} <span className="text-muted-foreground text-xs">· {player.used}/{JUMP_MONTHLY_LIMIT}</span></span>
-                    <strong className="tabular-nums">{number.format(player.best)}</strong>
+                    <span>{player.name}</span>
+                    {player.used === 0 ? (
+                      <span className="text-muted-foreground text-sm">{playerSummary(player)}</span>
+                    ) : (
+                      <strong className="tabular-nums">{playerSummary(player)}</strong>
+                    )}
                   </div>
                 ))}
               </div>
