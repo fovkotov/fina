@@ -10,6 +10,7 @@ import {
   type FormEvent,
   type MouseEvent,
 } from "react";
+import { YearStories } from "./year-stories";
 import Image from "next/image";
 import { createPortal } from "react-dom";
 import { TextMorph } from "torph/react";
@@ -1739,6 +1740,7 @@ export function FinaApp() {
                     >
                       {hideBalances ? <EyeOff /> : <Eye />}
                     </Button>
+                    {!hideBalances && monthlyTotalsReady && <YearStories key={account} rows={accountTransactions} />}
                   </div>
                   <div
                     className="digit-play font-heading relative top-0.5 text-[clamp(1.375rem,13.25cqw,3rem)] leading-none font-semibold whitespace-nowrap tabular-nums"
